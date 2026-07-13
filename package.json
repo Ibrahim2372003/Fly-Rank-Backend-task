@@ -1,0 +1,20 @@
+{
+  "name": "flyrank-backend",
+  "version": "1.0.0",
+  "description": "A minimal Express.js backend for the FlyRank assignment",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "express",
+    "nodejs",
+    "backend",
+    "flyrank"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
