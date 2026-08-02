@@ -111,3 +111,19 @@ curl -i http://localhost:3000/health
 ## License
 
 This project is open source and available under the ISC License.
+
+## Run
+
+docker compose up -d
+
+npm install
+
+npm start
+
+Storage migrated from SQLite to PostgreSQL.
+
+Only the database layer changed.
+
+Controllers and routes remained unchanged.
+
+Persistence verified by restarting both app and database.

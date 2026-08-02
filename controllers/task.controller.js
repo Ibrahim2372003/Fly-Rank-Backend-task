@@ -1,133 +1,200 @@
 const db = require("../database");
 
 // GET /tasks
-exports.getAllTasks = (req, res) => {
-  const tasks = db.prepare("SELECT * FROM tasks").all();
+exports.getAllTasks = async (req, res) => {
+  try {
+    const { rows } = await db.query(
+      "SELECT * FROM tasks ORDER BY id"
+    );
 
-  const result = tasks.map(task => ({
-    ...task,
-    done: Boolean(task.done),
-  }));
+    const tasks = rows.map(task => ({
+      ...task,
+      done: Boolean(task.done),
+    }));
 
-  res.json(result);
+    res.json(tasks);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      error: "Failed to fetch tasks",
+    });
+  }
 };
 
 // GET /tasks/:id
-exports.getTaskById = (req, res) => {
-  const { id } = req.params;
+exports.getTaskById = async (req, res) => {
+  try {
+    const { id } = req.params;
 
-  const task = db
-    .prepare("SELECT * FROM tasks WHERE id = ?")
-    .get(id);
+    if (isNaN(id)) {
+      return res.status(400).json({
+        error: "Invalid task ID",
+      });
+    }
 
-  if (!task) {
-    return res.status(404).json({
-      error: "Task not found",
-    });
-  }
-
-  task.done = Boolean(task.done);
-
-  res.json(task);
-};
-
-// POST /tasks// POST /tasks
-// POST /tasks
-exports.createTask = (req, res) => {
-  const tasks = req.body;
-
-  if (!Array.isArray(tasks)) {
-    return res.status(400).json({
-      error: "Expected an array of tasks",
-    });
-  }
-
-  const insert = db.prepare(
-    "INSERT INTO tasks (title, done) VALUES (?, ?)"
-  );
-
-  const created = [];
-
-  for (const task of tasks) {
-    const info = insert.run(task.title, Number(task.done ?? false));
-
-    created.push(
-      db.prepare("SELECT * FROM tasks WHERE id = ?").get(info.lastInsertRowid)
+    const { rows } = await db.query(
+      "SELECT * FROM tasks WHERE id = $1",
+      [id]
     );
-  }
 
-  created.forEach(task => {
+    if (rows.length === 0) {
+      return res.status(404).json({
+        error: "Task not found",
+      });
+    }
+
+    const task = rows[0];
     task.done = Boolean(task.done);
-  });
 
-  res.status(201).json(created);
+    res.json(task);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      error: "Failed to fetch task",
+    });
+  }
 };
-//   const info = db
-//     .prepare(
-//       "INSERT INTO tasks(title, done) VALUES(?, ?)"
-//     )
-//     .run(title, 0);
 
-//   const task = db
-//     .prepare("SELECT * FROM tasks WHERE id = ?")
-//     .get(info.lastInsertRowid);
+// POST /tasks
+exports.createTask = async (req, res) => {
+  try {
+    const tasks = req.body;
 
-//   task.done = Boolean(task.done);
+    if (!Array.isArray(tasks)) {
+      return res.status(400).json({
+        error: "Expected an array of tasks",
+      });
+    }
 
-//   res.status(201).json(task);
+    if (
+      tasks.some(
+        task =>
+          !task.title ||
+          typeof task.title !== "string" ||
+          !task.title.trim()
+      )
+    ) {
+      return res.status(400).json({
+        error: "All tasks must have a non-empty title",
+      });
+    }
 
+    const created = [];
+
+    for (const task of tasks) {
+      const { rows } = await db.query(
+        `
+        INSERT INTO tasks(title, done)
+        VALUES($1, $2)
+        RETURNING *
+        `,
+        [
+          task.title.trim(),
+          task.done ?? false,
+        ]
+      );
+
+      rows[0].done = Boolean(rows[0].done);
+
+      created.push(rows[0]);
+    }
+
+    res.status(201).json(created);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      error: "Failed to create tasks",
+    });
+  }
+};
 
 // PUT /tasks/:id
-exports.updateTask = (req, res) => {
-  const { id } = req.params;
-  const { title, done } = req.body;
+exports.updateTask = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { title, done } = req.body;
 
-  const existing = db
-    .prepare("SELECT * FROM tasks WHERE id = ?")
-    .get(id);
+    if (isNaN(id)) {
+      return res.status(400).json({
+        error: "Invalid task ID",
+      });
+    }
 
-  if (!existing) {
-    return res.status(404).json({
-      error: "Task not found",
+    const existingResult = await db.query(
+      "SELECT * FROM tasks WHERE id = $1",
+      [id]
+    );
+
+    if (existingResult.rows.length === 0) {
+      return res.status(404).json({
+        error: "Task not found",
+      });
+    }
+
+    const existing = existingResult.rows[0];
+
+    if (
+      title !== undefined &&
+      (typeof title !== "string" || !title.trim())
+    ) {
+      return res.status(400).json({
+        error: "Title must be a non-empty string",
+      });
+    }
+
+    const { rows } = await db.query(
+      `
+      UPDATE tasks
+      SET title = $1,
+          done = $2
+      WHERE id = $3
+      RETURNING *
+      `,
+      [
+        title ?? existing.title,
+        done !== undefined ? done : existing.done,
+        id,
+      ]
+    );
+
+    rows[0].done = Boolean(rows[0].done);
+
+    res.json(rows[0]);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      error: "Failed to update task",
     });
   }
-
-  db.prepare(
-    `
-    UPDATE tasks
-    SET title = ?, done = ?
-    WHERE id = ?
-  `
-  ).run(
-    title ?? existing.title,
-    done !== undefined ? Number(done) : existing.done,
-    id
-  );
-
-  const updated = db
-    .prepare("SELECT * FROM tasks WHERE id = ?")
-    .get(id);
-
-  updated.done = Boolean(updated.done);
-
-  res.json(updated);
 };
 
 // DELETE /tasks/:id
-exports.deleteTask = (req, res) => {
-  const { id } = req.params;
+exports.deleteTask = async (req, res) => {
+  try {
+    const { id } = req.params;
 
-  const existing = db
-    .prepare("SELECT * FROM tasks WHERE id = ?")
-    .get(id);
+    if (isNaN(id)) {
+      return res.status(400).json({
+        error: "Invalid task ID",
+      });
+    }
 
-  if (!existing) {
-    return res.status(404).json({
-      error: "Task not found",
+    const result = await db.query(
+      "DELETE FROM tasks WHERE id = $1 RETURNING *",
+      [id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        error: "Task not found",
+      });
+    }
+
+    res.sendStatus(204);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      error: "Failed to delete task",
     });
   }
-
-  db.prepare("DELETE FROM tasks WHERE id = ?").run(id);
-
-  res.status(204).send();
 };
