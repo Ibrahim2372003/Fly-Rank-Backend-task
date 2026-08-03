@@ -129,3 +129,21 @@ Controllers and routes remained unchanged.
 Persistence verified by restarting both app and database.
 
 docker compose up
+# FlyRank Backend
+
+## Features
+
+- Express.js
+- PostgreSQL
+- Docker
+- Supabase Authentication
+- JWT Protected Routes
+- CRUD Tasks
+
+## Installation
+
+npm install
+
+cp .env.example .env
+
+npm start
