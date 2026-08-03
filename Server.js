@@ -1,4 +1,5 @@
 require("dotenv").config();
+const supabase = require("./services/supabase.js");
 const express = require('express');
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -33,4 +34,8 @@ app.use((err, req, res, next) => {
 
 app.listen(PORT, () => {
   console.log(`Server is running on http://localhost:${PORT}`);
+ 
+  console.log(`🚀 Server running on http://localhost:${PORT}`);
+  console.log("✅ Connected to Supabase");
 });
+

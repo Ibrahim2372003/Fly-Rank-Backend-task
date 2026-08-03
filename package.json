@@ -15,9 +15,16 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@supabase/server": "^1.4.1",
+    "@supabase/supabase-js": "^2.112.0",
     "better-sqlite3": "^13.0.2",
     "dotenv": "^17.4.2",
     "express": "^4.19.2",
-    "pg": "^8.22.0"
+    "pg": "^8.22.0",
+    "swagger-jsdoc": "^6.3.0",
+    "swagger-ui-express": "^5.0.1"
+  },
+  "devDependencies": {
+    "prisma": "^7.9.1"
   }
 }

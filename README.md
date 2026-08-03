@@ -127,3 +127,5 @@ Only the database layer changed.
 Controllers and routes remained unchanged.
 
 Persistence verified by restarting both app and database.
+
+docker compose up
